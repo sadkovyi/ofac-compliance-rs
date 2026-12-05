@@ -34,9 +34,19 @@ To explicitly test the live endpoints:
 cargo test --features http --test live -- --ignored
 ```
 
-That command downloads both publications and may fail because of upstream
-availability or format changes. It is deliberately separate from CI.
+The `Live OFAC feeds` workflow runs this command daily at 06:17 UTC and can be
+started manually in GitHub Actions. SDN and consolidated each have their own
+test result. Pull request tests use the offline fixtures.
 
 Keep public API changes focused. Explain the caller-visible behavior in the
 change description, add a changelog entry, and update examples where necessary.
 Contributions are licensed under the same MIT OR Apache-2.0 terms as the project.
+
+## Release tags
+
+For a crate release, use `v` followed by the exact `[package].version` from
+`Cargo.toml`, including any prerelease suffix. Check the proposed tag locally
+with `python3 .github/scripts/check-release-tag.py <tag>` (Python 3.11+).
+On a tag push, CI runs the same check against the tagged commit. Use the
+published crate version and publication date for its changelog heading, and
+keep later changes under `Unreleased`.

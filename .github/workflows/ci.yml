@@ -8,6 +8,14 @@ permissions:
   contents: read
 
 jobs:
+  release-tag:
+    name: Check release tag against Cargo.toml
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 .github/scripts/check-release-tag.py "$GITHUB_REF_NAME"
+
   test:
     name: Test (${{ matrix.os }}, Rust ${{ matrix.rust }})
     strategy:

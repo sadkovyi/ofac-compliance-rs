@@ -83,3 +83,35 @@ and readers that hold older handles can extend the lifetime of previous indexes.
 Whole-process peak RSS at 10k entries was 75.7 MiB before and 74.9 MiB after.
 At 50k entries it was 360.4 MiB. Peak memory during a refresh depends on how
 many older snapshots readers still hold.
+
+## Fuzzy matching quality
+
+Run the labeled evaluation offline from a checkout with dependencies installed.
+
+```sh
+cargo test --offline --test matching_quality -- --nocapture
+```
+
+The evaluation uses the two synthetic XML fixtures and 23 labeled queries. Eighteen
+queries represent fixture entities, including aliases, misspellings, partial names,
+reordered tokens, and multiple scripts. Five represent unrelated subjects, including
+lookalikes. Each label identifies a record by publication and entity ID. A name shared
+by three records can therefore contribute three expected candidates to one query.
+There are 26 expected query/entity pairs across five distinct source records.
+
+The table uses Jaro–Winkler with token-order comparison and weak aliases enabled,
+and includes every qualifying entity. **Missed** counts expected pairs absent from the
+results. **Extra** counts returned pairs absent from the labels. Recall is the share of
+expected pairs found, and precision is the share of returned pairs expected.
+
+| Threshold | Found | Missed | Extra | Recall | Precision | Extra candidates per query |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.80 | 25 | 1 | 17 | 96.2% | 59.5% | 0.74 |
+| 0.85 | 21 | 5 | 11 | 80.8% | 65.6% | 0.48 |
+| 0.90 | 21 | 5 | 7 | 80.8% | 75.0% | 0.30 |
+| 0.95 | 21 | 5 | 4 | 80.8% | 84.0% | 0.17 |
+| 0.99 | 14 | 12 | 0 | 53.8% | 100.0% | 0.00 |
+| 1.00 | 14 | 12 | 0 | 53.8% | 100.0% | 0.00 |
+
+These counts track regressions on a small, fixed corpus. For a production threshold,
+repeat the evaluation with representative, independently labeled queries and list data.
