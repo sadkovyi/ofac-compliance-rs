@@ -66,6 +66,9 @@ by default. Each entity appears once with its best match. Ties within an entity 
 name, then alias order. Results sort by descending score, list, and entity ID. A result limit caps
 the returned rows while `total_candidates` retains the full count.
 
+Compare missed matches and extra review candidates at six thresholds in the
+[labeled fuzzy matching evaluation](https://github.com/sadkovyi/ofac-compliance-rs/blob/main/docs/performance.md#fuzzy-matching-quality).
+
 A candidate is a lead for review. A search with zero candidates means the supplied query had no
 qualifying matches under the recorded policy and list versions. Ownership analysis under OFAC’s 50
 Percent Rule and transaction-specific legal decisions are outside the crate’s scope.
