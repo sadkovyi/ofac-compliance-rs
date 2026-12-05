@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-05
 
 - Add `LiveScreener` for atomic in-process refresh of all active lists. Readers
   can pin a snapshot across a batch, and revalidation can reuse its indexes.
 - Update the HTTP client to ureq 3 and the XML parser to roxmltree 0.21.
+  Callers that name the parser error carried by `ofac_compliance::Error::Xml`
+  should use `roxmltree::Error` from 0.21.
 - Reject deeply nested XML without overflowing the parser stack.
 - Add a labeled fuzzy matching evaluation with candidate counts at six thresholds.
 
