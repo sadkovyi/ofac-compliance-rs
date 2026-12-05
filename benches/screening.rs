@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant, UNIX_EPOCH},
 };
 
-use ofac_compliance::{FreshnessPolicy, List, NameOptions, Screener, Snapshot};
+use ofac_compliance::{FreshnessPolicy, List, LiveScreener, NameOptions, Screener, Snapshot};
 
 fn synthetic_xml(entries: usize) -> Vec<u8> {
     let mut xml = format!(
@@ -49,7 +49,7 @@ fn main() {
         Screener::new(
             [snapshot.clone()],
             &[List::Sdn],
-            FreshnessPolicy::RequireFresh(Duration::from_secs(60)),
+            FreshnessPolicy::RequireFresh(Duration::MAX),
         )
         .unwrap()
     };
@@ -112,5 +112,12 @@ fn main() {
                 .screen_name_at(black_box(&queries[i % queries.len()]), fuzzy, UNIX_EPOCH)
                 .unwrap(),
         );
+    });
+    let live = LiveScreener::new(screener).unwrap();
+    measure("pin current", 10_000, |_| {
+        black_box(live.current());
+    });
+    measure("unchanged refresh", 10_000, |_| {
+        black_box(live.refresh(|old| Ok(old.clone())).unwrap());
     });
 }

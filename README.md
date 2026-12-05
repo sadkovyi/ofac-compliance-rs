@@ -1,7 +1,9 @@
 # ofac-compliance
 
-Parse OFAC sanctions publications and screen names and identifiers in Rust.
-Queries run against immutable, reusable snapshots, without network or disk I/O.
+Embed OFAC sanctions screening in a Rust compliance workflow. Load a publication
+once for an offline check, share its indexes across worker threads for recurring
+screening, or refresh the lists in a running application. Each report identifies
+the publications searched and the evidence for each candidate.
 
 - Standard SDN and consolidated non-SDN XML, including aliases and identifying fields.
 - Indexed exact name and identifier lookup; configurable fuzzy name matching.
@@ -51,6 +53,43 @@ needed. Construction fails if a required publication is missing. Each query
 checks freshness, including queries with no matches. Caller-supplied timestamps
 must describe when the bytes were actually acquired; parsing an old file does
 not make its contents fresh.
+
+## Screening during a refresh
+
+For a long-running application, wrap the initial `Screener` in a
+`LiveScreener`. Call `current()` once per request or batch. It returns an
+`Arc<Screener>` that keeps the same records, indexes, and source metadata
+available for the lifetime of that handle. Each query still checks freshness.
+
+```rust
+use ofac_compliance::{LiveScreener, NameOptions, Report, Result};
+
+fn screen_names(
+    live: &LiveScreener,
+    names: &[&str],
+    mut review: impl FnMut(&Report<'_>),
+) -> Result<()> {
+    let pinned = live.current();
+    for name in names {
+        let report = pinned.screen_name(name, NameOptions::exact())?;
+        review(&report);
+    }
+    Ok(())
+}
+```
+
+`refresh` passes each active snapshot to the loader. With the `http` feature,
+use `|old| client.refresh(old.metadata().list, Some(old))` for conditional
+downloads. Readers can keep screening during acquisition and indexing. The new
+set becomes visible in one swap after every list passes validation and the
+configured freshness check. After a failure, readers keep using the previous
+set subject to its original validation times and freshness policy. A concurrent
+refresh returns `Error::RefreshInProgress` immediately.
+
+If all content digests match, revalidation reuses the indexes and publishes the
+returned source metadata. When content changes, allow memory for both index sets
+until readers release their old handles. Refresh coordination is local to one
+`LiveScreener` instance.
 
 ## Matching
 

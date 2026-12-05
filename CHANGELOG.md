@@ -2,6 +2,9 @@
 
 ## 0.1.0 — Unreleased
 
+- Add `LiveScreener` for atomic in-process refresh of all active lists. Readers
+  can pin a snapshot across a batch, and revalidation can reuse its indexes.
+
 - Parse standard SDN and consolidated non-SDN XML with bounded resource use.
 - Reject deeply nested XML without overflowing the parser stack.
 - Preserve entity IDs, aliases, identifying fields, program tags, and source bytes.
