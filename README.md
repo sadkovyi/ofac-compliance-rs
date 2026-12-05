@@ -24,7 +24,7 @@ identifies the snapshot, its age, and the matching policy.
 
 ## Use the crate
 
-Install with `cargo add ofac-compliance@0.1` (Rust 1.89 or later). Pass your XML bytes and their
+Install with `cargo add ofac-compliance@0.2` (Rust 1.89 or later). Pass your XML bytes and their
 acquisition time to `Snapshot::from_xml`, then build a `Screener` for the lists you require. This
 example requires both publications and checks their age on every query.
 
@@ -79,7 +79,7 @@ Percent Rule and transaction-specific legal decisions are outside the crate’s 
 with zero candidates. Applications that choose `AllowStale` receive the age and stale status of each
 publication.
 
-**Live refresh on `main` (unreleased).** `LiveScreener::current()` pins one set of publications for
+**Live refresh.** `LiveScreener::current()` pins one set of publications for
 a request or batch. A refresh replaces the active set only after every list passes validation. If
 one list fails, the previous set keeps its original validation times and freshness policy.
 Successful revalidation of identical content reuses the indexes.
