@@ -43,6 +43,20 @@ pub enum Error {
     /// At least one required list must be specified.
     #[error("at least one required list must be specified")]
     EmptyCoverage,
+    /// Another refresh of the same live screener is running.
+    #[error("refresh already in progress")]
+    RefreshInProgress,
+    /// The loader returned a different publication than requested.
+    #[error("expected {expected} during refresh, received {received}")]
+    UnexpectedList {
+        /// Previously active list being replaced.
+        expected: List,
+        /// List supplied by the loader.
+        received: List,
+    },
+    /// A replacement predates the last successful validation of this list.
+    #[error("replacement validation time regressed for {0}")]
+    OlderValidation(List),
     /// The query is empty or contains no searchable information.
     #[error("query contains no searchable characters")]
     EmptyQuery,

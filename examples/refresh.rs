@@ -44,6 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         replacement.len(),
         replacement.snapshot_id()
     );
-    // In a server, swap an Arc<Screener> in application-owned state here.
+    // A server can pass the initial screener to LiveScreener::new and use
+    // live.refresh(|old| client.refresh(old.metadata().list, Some(old))) for later updates.
     Ok(())
 }

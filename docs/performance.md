@@ -59,3 +59,27 @@ unavailable. Matching used strsim 0.11.1. No HTTP or TLS code participates in
 these workloads. Reproduce the measurements with the resolved dependency graph
 before using them for capacity planning. Record before/after results with a
 change when performance is its motivation.
+
+## Refreshing a running screener
+
+Measured on the same CPU and target with Rust 1.89.0, release profile,
+roxmltree 0.20.0, and no optional features. The 10,000-entry dataset
+contains 30,000 names in 3,188,982 XML bytes. The 50,000-entry dataset contains
+150,000 names in 15,988,982 bytes. Times are medians of five samples.
+
+| Operation | 10k entries before | 10k with live refresh support | 50k with live refresh support |
+| --- | ---: | ---: | ---: |
+| Parse XML and compute digest | 46.25 ms | 46.78 ms | 247.50 ms |
+| Build indexes from a parsed snapshot | 23.40 ms | 23.92 ms | 128.27 ms |
+| Batch of 256 exact names | 171.68 µs | 172.06 µs | 166.72 µs |
+| Fuzzy name lookup | 10.40 ms | 10.28 ms | 53.74 ms |
+| Pin the current screener | — | 16 ns | 16 ns |
+| Publish an unchanged snapshot with shared indexes | — | 120 ns | 120 ns |
+
+The last two workloads are single-threaded. The refresh loader clones the
+existing validated snapshot to isolate the cost of publication. An HTTP 304
+refresh also incurs network time. A content change incurs index construction,
+and readers that hold older handles can extend the lifetime of previous indexes.
+Whole-process peak RSS at 10k entries was 75.7 MiB before and 74.9 MiB after.
+At 50k entries it was 360.4 MiB. Peak memory during a refresh depends on how
+many older snapshots readers still hold.

@@ -15,7 +15,9 @@ pub mod http;
 pub use error::{Error, Result};
 pub use model::{Address, Alias, Country, DateOfBirth, Entry, Identifier, List, SourceField};
 pub use parse::ParseLimits;
-pub use screen::{Candidate, Evidence, MatchMethod, NameOptions, Report, Screener, SourceStatus};
+pub use screen::{
+    Candidate, Evidence, LiveScreener, MatchMethod, NameOptions, Report, Screener, SourceStatus,
+};
 pub use snapshot::{Freshness, FreshnessPolicy, Snapshot, SnapshotMetadata};
 
 /// Version of normalization, scoring, and ranking semantics.

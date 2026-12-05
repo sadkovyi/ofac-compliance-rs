@@ -1,6 +1,7 @@
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     num::NonZeroUsize,
+    sync::Arc,
     time::SystemTime,
 };
 
@@ -10,6 +11,9 @@ use crate::{
 };
 
 const MAX_QUERY_BYTES: usize = 4096;
+
+mod live;
+pub use live::LiveScreener;
 
 /// The operation that produced a name candidate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -191,6 +195,11 @@ struct IndexedName {
 pub struct Screener {
     snapshots: Vec<Snapshot>,
     policy: FreshnessPolicy,
+    indexes: Arc<Indexes>,
+}
+
+#[derive(Debug)]
+struct Indexes {
     snapshot_id: String,
     names: Vec<IndexedName>,
     exact: HashMap<String, Vec<usize>>,
@@ -228,6 +237,16 @@ impl Screener {
                 return Err(Error::MissingList(*list));
             }
         }
+        Ok(Self {
+            indexes: Arc::new(Indexes::build(&snapshots)),
+            snapshots,
+            policy,
+        })
+    }
+}
+
+impl Indexes {
+    fn build(snapshots: &[Snapshot]) -> Self {
         let mut identity = format!("{ALGORITHM_VERSION}\nunicode={:?}", crate::UNICODE_VERSION);
         let mut names = Vec::new();
         let mut exact: HashMap<String, Vec<usize>> = HashMap::new();
@@ -272,19 +291,19 @@ impl Screener {
                 }
             }
         }
-        Ok(Self {
-            snapshots,
-            policy,
+        Self {
             snapshot_id: digest(identity.as_bytes()),
             names,
             exact,
             identifiers,
-        })
+        }
     }
+}
 
+impl Screener {
     /// Stable identity of this dataset and matching algorithm.
     pub fn snapshot_id(&self) -> &str {
-        &self.snapshot_id
+        &self.indexes.snapshot_id
     }
 
     /// Publications in stable list order.
@@ -324,7 +343,7 @@ impl Screener {
         let mut best: BTreeMap<Location, (usize, f64, MatchMethod)> = BTreeMap::new();
         if let Some(threshold) = options.threshold {
             let sorted = normalize::sorted_tokens(&query);
-            for (index, name) in self.names.iter().enumerate() {
+            for (index, name) in self.indexes.names.iter().enumerate() {
                 if name.weak && !options.include_weak {
                     continue;
                 }
@@ -350,9 +369,9 @@ impl Screener {
                     }
                 }
             }
-        } else if let Some(indices) = self.exact.get(&query) {
+        } else if let Some(indices) = self.indexes.exact.get(&query) {
             for &index in indices {
-                let name = &self.names[index];
+                let name = &self.indexes.names[index];
                 if name.weak && !options.include_weak {
                     continue;
                 }
@@ -373,7 +392,7 @@ impl Screener {
         let candidates = ranked
             .into_iter()
             .map(|(location, (index, score, method))| {
-                let name = &self.names[index];
+                let name = &self.indexes.names[index];
                 let entry = self.entry(location);
                 let matched_name = name
                     .alias
@@ -391,7 +410,7 @@ impl Screener {
             })
             .collect();
         Ok(Report {
-            snapshot_id: &self.snapshot_id,
+            snapshot_id: self.snapshot_id(),
             algorithm_version: ALGORITHM_VERSION,
             unicode_version: crate::UNICODE_VERSION,
             screened_at: now,
@@ -453,7 +472,7 @@ impl Screener {
             .transpose()?;
         let sources = self.statuses(now)?;
         let mut best = BTreeMap::new();
-        if let Some(records) = self.identifiers.get(value) {
+        if let Some(records) = self.indexes.identifiers.get(value) {
             for &(location, index) in records {
                 let id = &self.entry(location).identifiers[index];
                 if kind
@@ -481,7 +500,7 @@ impl Screener {
             })
             .collect();
         Ok(Report {
-            snapshot_id: &self.snapshot_id,
+            snapshot_id: self.snapshot_id(),
             algorithm_version: ALGORITHM_VERSION,
             unicode_version: crate::UNICODE_VERSION,
             screened_at: now,
